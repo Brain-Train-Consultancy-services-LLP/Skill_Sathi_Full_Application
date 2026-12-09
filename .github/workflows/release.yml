@@ -1,0 +1,67 @@
+name: Create versioned release
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release.yml'
+      - 'frontend/package.json'
+      - 'backend/package.json'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: versioned-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Publish release for matching manifest versions
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" == "main" ]] || { echo "Release creation is restricted to main"; exit 1; }
+          frontend_version="$(node -p "require('./frontend/package.json').version")"
+          backend_version="$(node -p "require('./backend/package.json').version")"
+          [[ "$frontend_version" == "$backend_version" ]] || { echo "Manifest versions do not match"; exit 1; }
+          [[ "$frontend_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Expected a stable semantic version"; exit 1; }
+          tag="v$frontend_version"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag already exists; no changes made."
+            exit 0
+          fi
+          if [[ "$tag" == "v0.1.0" ]]; then
+            cat > "$RUNNER_TEMP/release-notes.md" <<'NOTES'
+          ## SkillSaathi AI — Initial MVP
+
+          The first full-stack release brings career planning, practical learning, and portfolio building together.
+
+          ### Highlights
+          - Four career tracks with skill readiness assessments and learning priorities.
+          - Eight curated project ideas with milestone tracking and evidence links.
+          - 4-, 8-, and 12-week roadmaps and Markdown portfolio export.
+          - Browser-local progress persistence and light/dark themes.
+          - Independently deployed Next.js frontend and Node.js catalog API.
+
+          ### Live deployment
+          - [Frontend](https://skill-sathi-full-application.vercel.app)
+          - [Backend health](https://skillsaathi-api.onrender.com/health)
+          - [API catalog](https://skillsaathi-api.onrender.com/api/catalog)
+
+          ### Notes
+          This MVP uses curated content and self-assessment rather than an LLM. Progress is stored in the browser; no user accounts or server-side database are required.
+          NOTES
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "SkillSaathi AI $tag — Initial MVP" --notes-file "$RUNNER_TEMP/release-notes.md"
+          else
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "SkillSaathi AI $tag" --generate-notes
+          fi
