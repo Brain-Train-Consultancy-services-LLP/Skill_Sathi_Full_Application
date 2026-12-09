@@ -40,3 +40,23 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Local configuration and credentials
+.aws/
+.agents/
+.codex/
+.env
+.env.*
+!.env.example
+
+# Generated files
+.next/
+node_modules/
+dist/
+build/
+target/
+.gradle/
+*.tsbuildinfo
+*.log
+*.pem
+*.key
