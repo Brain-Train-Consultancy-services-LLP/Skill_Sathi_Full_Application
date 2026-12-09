@@ -112,8 +112,10 @@ Skill_Sathi_Full_Application/
 ├── backend/
 │   ├── catalog.mjs          # Tracks, skills, projects and roadmap phases
 │   ├── server.mjs           # HTTP server and endpoints
+│   ├── Dockerfile           # Standalone backend container
 │   ├── package.json
 │   └── package-lock.json
+├── .github/workflows/       # Versioned releases and container publishing
 ├── render.yaml              # Render Blueprint
 └── README.md
 ```
@@ -275,9 +277,28 @@ Potential future enhancements (not implemented in this release):
 ## Releases and packages
 
 - [GitHub releases](https://github.com/msm2314/Skill_Sathi_Full_Application/releases) — versioned source releases and release notes.
-- [GitHub packages](https://github.com/msm2314?tab=packages) — published packages, if available.
+- [GitHub packages](https://github.com/msm2314?tab=packages) — container registry packages.
+- [GitHub Actions](https://github.com/msm2314/Skill_Sathi_Full_Application/actions) — release and container publishing workflow status.
 
-Both application manifests currently use version `0.1.0` and are marked private; the app is intended to be deployed as a web service rather than installed as a public npm library.
+Both application manifests currently use version `0.1.0` and are marked private; the app is intended to be deployed as a web service rather than installed as a public npm library. The release workflow creates a GitHub release when both manifest versions match and the corresponding release does not already exist.
+
+### Backend container
+
+Build and run the backend independently from the repository root:
+
+```bash
+docker build -t skillsaathi-backend backend
+docker run --rm -p 127.0.0.1:4000:4000 skillsaathi-backend
+```
+
+The publishing workflow tests the health and catalog endpoints before pushing the image to `ghcr.io/msm2314/skillsaathi-backend`. Successful main-branch builds publish a `latest` tag and a commit-specific tag. Pull the registry image after publishing succeeds and you have access to the package:
+
+```bash
+docker pull ghcr.io/msm2314/skillsaathi-backend:latest
+docker run --rm -p 127.0.0.1:4000:4000 ghcr.io/msm2314/skillsaathi-backend:latest
+```
+
+These workflows do not replace the existing Vercel and Render deployments.
 
 ## Contributing
 
