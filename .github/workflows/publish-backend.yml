@@ -30,10 +30,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          docker build -t skillsaathi-backend:test backend
+          docker build --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" -t skillsaathi-backend:test backend
           docker run -d --name skillsaathi-test -p 127.0.0.1:4000:4000 skillsaathi-backend:test
-          trap 'docker rm -f skillsaathi-test >/dev/null 2>&1 || true' EXIT
-          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:4000/health | grep -F '{"status":"ok"}'
+          trap 'docker logs skillsaathi-test || true; docker rm -f skillsaathi-test >/dev/null 2>&1 || true' EXIT
+          curl --fail --silent --show-error --retry 15 --retry-all-errors --retry-delay 1 --max-time 5 http://127.0.0.1:4000/health | grep -F '{"status":"ok"}'
           curl --fail --silent --show-error http://127.0.0.1:4000/api/catalog >/dev/null
       - name: Publish to GitHub Container Registry
         shell: bash
