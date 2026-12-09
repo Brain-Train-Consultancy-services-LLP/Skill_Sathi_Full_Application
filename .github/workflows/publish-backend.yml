@@ -1,0 +1,56 @@
+name: Publish backend container
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/publish-backend.yml'
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: backend-container-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build and verify backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build -t skillsaathi-backend:test backend
+          docker run -d --name skillsaathi-test -p 127.0.0.1:4000:4000 skillsaathi-backend:test
+          trap 'docker rm -f skillsaathi-test >/dev/null 2>&1 || true' EXIT
+          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:4000/health | grep -F '{"status":"ok"}'
+          curl --fail --silent --show-error http://127.0.0.1:4000/api/catalog >/dev/null
+      - name: Publish to GitHub Container Registry
+        shell: bash
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/skillsaathi-backend"
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+          docker tag skillsaathi-backend:test "$image:sha-${GITHUB_SHA:0:12}"
+          docker push "$image:sha-${GITHUB_SHA:0:12}"
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            docker tag skillsaathi-backend:test "$image:$GITHUB_REF_NAME"
+            docker push "$image:$GITHUB_REF_NAME"
+          elif [[ "$GITHUB_REF_NAME" == "main" ]]; then
+            docker tag skillsaathi-backend:test "$image:latest"
+            docker push "$image:latest"
+          fi
