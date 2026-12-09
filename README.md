@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SkillSaathi AI
 
-## Getting Started
+SkillSaathi AI is a browser-based career planning MVP for students exploring Java Backend, Android with Kotlin, Python Data, and React Frontend.
 
-First, run the development server:
+- **Discover** a track based on the work you want to do and your experience.
+- **Assess** your skills and prioritize the gaps you report.
+- **Build** track-specific projects and record milestone progress and evidence links.
+- **Plan** your learning with a 4-, 8-, or 12-week roadmap.
+- **Prove** your skills with an automatically generated portfolio and a Markdown download.
+
+Recommendations use curated track data and self-assessments. The workspace saves progress and theme in local browser storage. Clearing that storage resets the workspace.
+
+## Project layout
+
+- `frontend/` contains the Next.js app, workspace UI, browser storage, and portfolio export.
+- `backend/` contains the standalone Node.js HTTP API and curated tracks, projects, rating levels, and roadmap phases. `GET /api/catalog` returns the workspace catalog. `GET /health` reports service health.
+- `render.yaml` configures the backend as a Render web service.
+
+## Run locally
+
+Use Node.js 22. From the repository root, start the API in one terminal.
 
 ```bash
+cd backend
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Start the frontend in a second terminal.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+cd frontend
+npm ci
+npm run dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Open [localhost:3000](http://localhost:3000). The frontend server reads the API at `http://127.0.0.1:4000` by default. To override it, copy `frontend/.env.example` to `frontend/.env.local`, edit `API_BASE_URL`, and restart Next.js.
 
-## Learn More
+To check the frontend production build, run `npm run lint` and `npm run build` inside `frontend/`, then `npm start` with the API running.
 
-To learn more about Next.js, take a look at the following resources:
+## Deploy
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. Push this directory structure to your Git repository.
+2. In Render, create a Blueprint from that repository and apply the root `render.yaml`. For manual Web Service setup, select Node, set the root directory to `backend`, build command to `npm ci`, start command to `npm start`, and health check path to `/health`.
+3. Visit `/health` on the assigned Render URL and confirm it returns `{"status":"ok"}`.
+4. In the existing Vercel project, set the Root Directory to `frontend` and use the Next.js preset. Set `API_BASE_URL` to the Render service origin (for example, `https://your-service.onrender.com`) and redeploy. Keeping the existing frontend domain preserves access to browser-saved progress.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Contributing
 
-## Deploy on Vercel
+For substantial changes, open an issue first to discuss the proposal.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## License
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+No license has been specified.
